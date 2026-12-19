@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Builds a small OpenCV xcframework (only core, imgproc, photo) for the Swift package:
+# Builds a small OpenCV xcframework (only core, imgproc, photo, geometry) for the Swift package:
 #   Frameworks/opencv2.xcframework   (iOS device arm64 + simulator arm64/x86_64)
+# It is a DYNAMIC framework (a real Mach-O dylib, flat iOS layout, Info.plist at the framework
+# root). Xcode embeds and signs it in the app, which is the shape the App Store expects.
 # Requires macOS with Xcode, cmake and python3. Takes ~10–20 minutes once.
 set -euo pipefail
 OPENCV_VERSION="${OPENCV_VERSION:-5.1.0}"
@@ -26,6 +28,8 @@ done
 
 python3 "$WORK/opencv-$OPENCV_VERSION/platforms/apple/build_xcframework.py" \
   --out "$WORK/xc" \
+  --dynamic \
+  --iphoneos_deployment_target 15.0 \
   --iphoneos_archs arm64 \
   --iphonesimulator_archs arm64,x86_64 \
   --build_only_specified_archs \
@@ -35,6 +39,15 @@ python3 "$WORK/opencv-$OPENCV_VERSION/platforms/apple/build_xcframework.py" \
 if [ ! -d "$WORK/xc/opencv2.xcframework" ]; then
   echo "OpenCV xcframework build failed"; exit 1
 fi
+
+# The simulator slice's Info.plist says iPhoneOS; make it say iPhoneSimulator.
+for plist in "$WORK"/xc/opencv2.xcframework/ios-*simulator*/opencv2.framework/Info.plist; do
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleSupportedPlatforms" "$plist" || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms array" "$plist"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleSupportedPlatforms:0 string iPhoneSimulator" "$plist"
+done
+
+"$ROOT/scripts/verify_xcframework.sh" "$WORK/xc/opencv2.xcframework"
 
 cp -R "$WORK/xc/opencv2.xcframework" "$OUT/"
 echo "Done: $OUT/opencv2.xcframework"

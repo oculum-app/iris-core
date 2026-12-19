@@ -106,6 +106,8 @@ jobs:
         with:
           path: Frameworks/opencv2.xcframework
           key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
+      - name: Check xcframework layout (flat, dynamic, complete plist)
+        run: ./scripts/verify_xcframework.sh
       - name: Pick scheme
         run: |
           xcodebuild -list
@@ -115,3 +117,5 @@ jobs:
         run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
       - name: Build IrisCore for iOS Simulator
         run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+      - name: Consumer app (embeds IrisCore, device + simulator)
+        run: ./scripts/check_consumer_app.sh local
