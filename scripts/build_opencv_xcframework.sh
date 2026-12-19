@@ -28,7 +28,12 @@ python3 "$WORK/opencv-$OPENCV_VERSION/platforms/apple/build_xcframework.py" \
   --iphoneos_archs arm64 \
   --iphonesimulator_archs arm64,x86_64 \
   --build_only_specified_archs \
-  $WITHOUT
+  $WITHOUT || true
+# With the Obj-C bindings disabled OpenCV's script fails on its last step (copying docs)
+# after the xcframework is already written, so check the result instead of the exit code.
+if [ ! -d "$WORK/xc/opencv2.xcframework" ]; then
+  echo "OpenCV xcframework build failed"; exit 1
+fi
 
 cp -R "$WORK/xc/opencv2.xcframework" "$OUT/"
 echo "Done: $OUT/opencv2.xcframework"
