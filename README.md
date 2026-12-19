@@ -50,7 +50,11 @@ func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, 
 let passportJSON = analyzer.buildPassport()
 ```
 
-The xcframework is not committed (`Frameworks/` is git-ignored). To consume the package from a remote URL later, upload the zipped xcframework as a release asset and switch `binaryTarget` to `url:` + `checksum:`.
+The xcframework is not committed (`Frameworks/` is git-ignored), so `main` only works as a local package.
+
+**Use it by URL (released versions).** In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/oculum-app/iris-core`, pick a version, and add `IrisCore` to the app target. Or in `Package.swift`: `.package(url: "https://github.com/oculum-app/iris-core", from: "0.1.0")`. While the repo is private, each developer needs read access and must be signed in to GitHub in Xcode (Settings → Accounts).
+
+**Cut a release** (maintainers): GitHub → Actions → *Release iOS* → *Run workflow* → enter a version like `0.1.0`. The workflow builds the xcframework, attaches it to a GitHub Release, and tags a commit whose `Package.swift` points at that asset (URL + checksum). `main` keeps the local `path:` for development.
 
 ### Android (library module)
 

@@ -1,0 +1,106 @@
+name: Release iOS
+
+# Publishes the Swift package so other iOS apps can depend on it by URL + version:
+#   https://github.com/<owner>/iris-core   (Xcode: File > Add Package Dependencies)
+#
+# Run manually: Actions > Release iOS > Run workflow > version (e.g. 0.1.0).
+# What it does:
+#   1. builds (or restores from cache) opencv2.xcframework and zips it
+#   2. computes the SwiftPM checksum of the zip
+#   3. makes a release commit where Package.swift points the opencv2 binaryTarget at the
+#      zip's release URL + checksum (main keeps the local path for development)
+#   4. tags that commit v<version> and creates a GitHub Release with the zip attached
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v, e.g. 0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  OPENCV_VERSION: "5.1.0"
+
+jobs:
+  release:
+    name: Build xcframework and publish
+    runs-on: macos-latest
+    steps:
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "Version must look like 1.2.3"; exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Fail if the tag already exists
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION already exists"; exit 1
+          fi
+      - name: Restore OpenCV xcframework
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: Frameworks/opencv2.xcframework
+          key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
+      - name: Build OpenCV xcframework
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ./scripts/build_opencv_xcframework.sh
+      - name: Save OpenCV xcframework
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Frameworks/opencv2.xcframework
+          key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
+      - name: Sanity build for iOS
+        run: xcodebuild -scheme IrisCore -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+      - name: Zip xcframework and compute checksum
+        run: |
+          cd Frameworks
+          ditto -c -k --sequesterRsrc --keepParent opencv2.xcframework ../opencv2.xcframework.zip
+          cd ..
+          CHECKSUM=$(swift package compute-checksum opencv2.xcframework.zip)
+          echo "CHECKSUM=$CHECKSUM" >> $GITHUB_ENV
+          echo "Checksum: $CHECKSUM"
+      - name: Point Package.swift at the release asset
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/opencv2.xcframework.zip"
+          python3 - "$URL" "$CHECKSUM" <<'PY'
+          import re, sys
+          url, checksum = sys.argv[1], sys.argv[2]
+          src = open("Package.swift").read()
+          new, n = re.subn(
+              r'\.binaryTarget\(name: "opencv2", path: "[^"]*"\)',
+              f'.binaryTarget(name: "opencv2", url: "{url}", checksum: "{checksum}")',
+              src)
+          assert n == 1, "binaryTarget line not found in Package.swift"
+          open("Package.swift", "w").write(new)
+          PY
+          git diff Package.swift
+      - name: Commit, tag and push
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          git commit -m "Release v$VERSION"
+          git tag "v$VERSION"
+          git push origin "refs/tags/v$VERSION"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "v$VERSION" opencv2.xcframework.zip \
+            --verify-tag --title "v$VERSION" \
+            --notes "IrisCore Swift package v$VERSION. Add https://github.com/${{ github.repository }} in Xcode (File > Add Package Dependencies) and pick this version."
