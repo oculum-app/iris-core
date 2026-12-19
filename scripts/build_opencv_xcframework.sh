@@ -14,6 +14,8 @@ fi
 mkdir -p "$WORK" "$OUT"
 if [ ! -d "$WORK/opencv-$OPENCV_VERSION" ]; then
   git clone --depth 1 --branch "$OPENCV_VERSION" https://github.com/opencv/opencv.git "$WORK/opencv-$OPENCV_VERSION"
+  # OpenCV's build scripts read the current branch name; a tag checkout is a detached HEAD
+  git -C "$WORK/opencv-$OPENCV_VERSION" checkout -q -b "build-$OPENCV_VERSION"
 fi
 
 WITHOUT=""
@@ -23,7 +25,6 @@ done
 
 python3 "$WORK/opencv-$OPENCV_VERSION/platforms/apple/build_xcframework.py" \
   --out "$WORK/xc" \
-  --platform iphoneos,iphonesimulator \
   --iphoneos_archs arm64 \
   --iphonesimulator_archs arm64,x86_64 \
   --build_only_specified_archs \
