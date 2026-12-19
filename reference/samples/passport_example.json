@@ -1,0 +1,161 @@
+{
+  "schema": "iris-passport/1",
+  "pipeline_version": "0.1.0",
+  "clock_convention": "12 at top, clockwise as seen on the photo (viewer facing the person)",
+  "zones": 7,
+  "right": {
+    "level": "basic",
+    "base_color": {
+      "key": "blue",
+      "label_uk": "блакитний",
+      "lab": [
+        53.7,
+        -4.0,
+        -12.0
+      ]
+    },
+    "palette": [
+      {
+        "key": "blue",
+        "lab": [
+          51.8,
+          -4.2,
+          -11.7
+        ],
+        "share": 0.629
+      },
+      {
+        "key": "amber",
+        "lab": [
+          52.7,
+          12.0,
+          38.0
+        ],
+        "share": 0.321
+      },
+      {
+        "key": "hazel",
+        "lab": [
+          51.4,
+          2.5,
+          15.5
+        ],
+        "share": 0.05
+      }
+    ],
+    "central_heterochromia": {
+      "present": true,
+      "delta_e": 53.5,
+      "color": "amber",
+      "color_uk": "бурштиновий"
+    },
+    "collarette": {
+      "detected": true,
+      "rho": 0.312,
+      "irregularity": 0.047,
+      "shape": "irregular",
+      "shape_uk": "нерівний",
+      "breaks_at_clock": [
+        2.5,
+        10.0
+      ],
+      "coverage": 1.0
+    },
+    "lacunae": [
+      {
+        "clock": 2.5,
+        "zone": 4,
+        "size": "small",
+        "size_uk": "мала",
+        "area_fraction": 0.0017,
+        "confidence": 0.67
+      },
+      {
+        "clock": 7.0,
+        "zone": 5,
+        "size": "small",
+        "size_uk": "мала",
+        "area_fraction": 0.0019,
+        "confidence": 0.59
+      },
+      {
+        "clock": 10.0,
+        "zone": 4,
+        "size": "medium",
+        "size_uk": "середня",
+        "area_fraction": 0.002,
+        "confidence": 0.71
+      }
+    ],
+    "pigment_spots": [
+      {
+        "clock": 4.0,
+        "zone": 6,
+        "color": "orange",
+        "color_uk": "помаранчева",
+        "area_fraction": 0.0009
+      },
+      {
+        "clock": 8.5,
+        "zone": 5,
+        "color": "orange",
+        "color_uk": "помаранчева",
+        "area_fraction": 0.0008
+      }
+    ],
+    "nerve_rings": {
+      "count": 2,
+      "rings": [
+        {
+          "rho": 0.763,
+          "extent_deg": 105.0
+        },
+        {
+          "rho": 0.857,
+          "extent_deg": 121.0
+        }
+      ]
+    },
+    "radii_solaris": {
+      "count": 1,
+      "at_clock": [
+        11.0
+      ]
+    },
+    "limbus_ring": {
+      "present": true,
+      "darkening_L": 10.2
+    },
+    "radial_fiber_coherence": 0.917,
+    "rayid_type": {
+      "value": "shaker",
+      "label_uk": "Трясун",
+      "confidence": 0.32,
+      "scores": {
+        "flower": 0.52,
+        "jewel": 0.5,
+        "stream": 0.48,
+        "shaker": 0.7
+      }
+    },
+    "pupil_iris_ratio": 0.317,
+    "quality": {
+      "frames_used": 5,
+      "frames_rejected": 0,
+      "iris_diameter_px": 520.6,
+      "sharpness": 648.3,
+      "occlusion": 0.059,
+      "white_balance": {
+        "method": "sclera",
+        "gains_bgr": [
+          1.143,
+          1.017,
+          0.875
+        ],
+        "sclera_px": 155
+      },
+      "score": 0.93
+    }
+  },
+  "capture_quality": 0.93
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "iris-passport/1",
+  "title": "Iris passport v1 (output of the on-device pipeline; the only data sent to the LLM server)",
+  "type": "object",
+  "required": ["schema", "pipeline_version", "capture_quality"],
+  "properties": {
+    "schema": {"const": "iris-passport/1"},
+    "pipeline_version": {"type": "string"},
+    "clock_convention": {"type": "string"},
+    "zones": {"type": "integer"},
+    "capture_quality": {"type": "number", "minimum": 0, "maximum": 1},
+    "left": {"$ref": "#/$defs/eye"},
+    "right": {"$ref": "#/$defs/eye"},
+    "asymmetry": {
+      "type": "object",
+      "properties": {
+        "color_delta_e": {"type": "number"},
+        "rayid_type_differs": {"type": "boolean"},
+        "lacunae_count_diff": {"type": "integer"},
+        "pupil_ratio_diff": {"type": "number"}
+      }
+    },
+    "rejected_frames_hints": {"type": "object"}
+  },
+  "$defs": {
+    "clock": {"type": "number", "minimum": 0.5, "maximum": 12, "multipleOf": 0.5},
+    "zone": {"type": "integer", "minimum": 1, "maximum": 7},
+    "color_key": {"enum": ["blue", "gray_blue", "gray", "green", "hazel", "amber", "light_brown", "brown", "dark_brown"]},
+    "eye": {
+      "type": "object",
+      "required": ["level", "base_color", "pupil_iris_ratio", "quality"],
+      "properties": {
+        "level": {"enum": ["color_only", "basic", "detailed"]},
+        "base_color": {
+          "type": "object",
+          "properties": {"key": {"$ref": "#/$defs/color_key"}, "label_uk": {"type": "string"},
+                         "lab": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}
+        },
+        "palette": {"type": "array", "items": {"type": "object"}},
+        "central_heterochromia": {
+          "type": "object",
+          "properties": {"present": {"type": "boolean"}, "delta_e": {"type": "number"},
+                         "color": {"$ref": "#/$defs/color_key"}, "color_uk": {"type": "string"}}
+        },
+        "collarette": {
+          "type": "object",
+          "properties": {"detected": {"type": "boolean"}, "rho": {"type": "number"},
+                         "irregularity": {"type": "number"}, "shape": {"enum": ["even", "irregular"]},
+                         "shape_uk": {"type": "string"},
+                         "breaks_at_clock": {"type": "array", "items": {"$ref": "#/$defs/clock"}},
+                         "coverage": {"type": "number"}}
+        },
+        "lacunae": {"type": "array", "items": {"type": "object",
+          "properties": {"clock": {"$ref": "#/$defs/clock"}, "zone": {"$ref": "#/$defs/zone"},
+                         "size": {"enum": ["small", "medium", "large"]}, "size_uk": {"type": "string"},
+                         "area_fraction": {"type": "number"}, "confidence": {"type": "number"}}}},
+        "pigment_spots": {"type": "array", "items": {"type": "object",
+          "properties": {"clock": {"$ref": "#/$defs/clock"}, "zone": {"$ref": "#/$defs/zone"},
+                         "color": {"enum": ["orange", "brown", "dark"]}, "color_uk": {"type": "string"},
+                         "area_fraction": {"type": "number"}}}},
+        "nerve_rings": {"type": "object", "properties": {"count": {"type": "integer"},
+          "rings": {"type": "array", "items": {"type": "object",
+            "properties": {"rho": {"type": "number"}, "extent_deg": {"type": "number"}}}}}},
+        "radii_solaris": {"type": "object", "properties": {"count": {"type": "integer"},
+          "at_clock": {"type": "array", "items": {"$ref": "#/$defs/clock"}}}},
+        "limbus_ring": {"type": "object", "properties": {"present": {"type": "boolean"}, "darkening_L": {"type": "number"}}},
+        "radial_fiber_coherence": {"type": "number", "minimum": -1, "maximum": 1},
+        "rayid_type": {"type": "object", "properties": {
+          "value": {"enum": ["flower", "jewel", "stream", "shaker"]}, "label_uk": {"type": "string"},
+          "confidence": {"type": "number"}, "scores": {"type": "object"}}},
+        "pupil_iris_ratio": {"type": "number"},
+        "quality": {"type": "object"}
+      }
+    }
+  }
+}

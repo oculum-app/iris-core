@@ -1,0 +1,20 @@
+# builds
+core/build*/
+.build/
+.swiftpm/
+DerivedData/
+Frameworks/
+.opencv-build/
+android/.gradle/
+android/build/
+android/iris-core/build/
+android/iris-core/.cxx/
+android/local.properties
+*.iml
+.idea/
+# python reference
+__pycache__/
+reference/samples/synthetic/
+reference/models/
+reference/out/
+.DS_Store
