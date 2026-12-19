@@ -61,15 +61,10 @@ jobs:
           key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
       - name: Sanity build for iOS
         run: xcodebuild -scheme IrisCore -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
-      - name: Remove dangling symlinks from the xcframework
-        # OpenCV is built without the Obj-C bindings, so there is no Versions/A/Modules,
-        # but its script still leaves a Modules -> Versions/Current/Modules symlink.
-        # SwiftPM refuses to unpack a binary target zip that contains a dangling symlink.
-        run: |
-          find Frameworks/opencv2.xcframework -type l ! -exec test -e {} \; -print -delete
-          if [ -n "$(find Frameworks/opencv2.xcframework -type l ! -exec test -e {} \; -print)" ]; then
-            echo "Dangling symlinks remain"; exit 1
-          fi
+      - name: Check xcframework layout (flat, dynamic, complete plist, no symlinks)
+        run: ./scripts/verify_xcframework.sh
+      - name: Consumer app against the local package (device + simulator)
+        run: ./scripts/check_consumer_app.sh local
       - name: Zip xcframework and compute checksum
         run: |
           cd Frameworks
@@ -101,21 +96,25 @@ jobs:
           open("Package.swift", "w").write(new)
           PY
           git diff Package.swift
-      - name: Commit, tag and push
+      - name: Commit release, publish asset, then create the tag
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Package.swift
           git commit -m "Release v$VERSION"
-          git tag "v$VERSION"
-          git push origin "refs/tags/v$VERSION"
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-        run: |
+          SHA=$(git rev-parse HEAD)
+          # The commit must exist on the remote before a release can target it.
+          git push origin "HEAD:refs/heads/release/v$VERSION"
+          # Creating the release uploads the zip and creates the tag in one step, so the
+          # tag never exists without its asset.
           gh release create "v$VERSION" opencv2.xcframework.zip \
-            --verify-tag --title "v$VERSION" \
-            --notes "IrisCore Swift package v$VERSION. Add https://github.com/${{ github.repository }} in Xcode (File > Add Package Dependencies) and pick this version."
+            --target "$SHA" --title "v$VERSION" \
+            --notes "IrisCore Swift package v$VERSION. Add https://github.com/${{ github.repository }} in Xcode (File > Add Package Dependencies) and pick this version. Depend on a tagged release, not on main."
+          git push origin --delete "release/v$VERSION"
+      - name: Consumer app against the published tag (fresh resolve from GitHub)
+        env:
+          IRIS_VERSION: ${{ inputs.version }}
+        run: ./scripts/check_consumer_app.sh url

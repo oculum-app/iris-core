@@ -33,7 +33,7 @@ One analysis = one `IrisAnalyzer`. Feed it frames (a burst of 3–8 per eye is b
 ### iOS (Swift Package)
 
 ```bash
-./scripts/build_opencv_xcframework.sh      # once, ~10–20 min: Frameworks/opencv2.xcframework (core/imgproc/photo/geometry only)
+./scripts/build_opencv_xcframework.sh      # once, ~10–20 min: Frameworks/opencv2.xcframework (core/imgproc/photo/geometry only; dynamic, flat iOS layout)
 ```
 In Xcode: **File → Add Package Dependencies… → Add Local…** and pick this folder, then add the `IrisCore` library to the app target.
 
@@ -54,7 +54,11 @@ The xcframework is not committed (`Frameworks/` is git-ignored), so `main` only 
 
 **Use it by URL (released versions).** In Xcode: **File → Add Package Dependencies…**, enter `https://github.com/oculum-app/iris-core`, pick a version, and add `IrisCore` to the app target. Or in `Package.swift`: `.package(url: "https://github.com/oculum-app/iris-core", from: "0.1.0")`. While the repo is private, each developer needs read access and must be signed in to GitHub in Xcode (Settings → Accounts).
 
-**Cut a release** (maintainers): GitHub → Actions → *Release iOS* → *Run workflow* → enter a version like `0.1.0`. The workflow builds the xcframework, attaches it to a GitHub Release, and tags a commit whose `Package.swift` points at that asset (URL + checksum). `main` keeps the local `path:` for development.
+**Depend on a tagged release, not on `main`.** `main` points the OpenCV binary at a local path (`Frameworks/`, built by the script above) for development. Only tags (`v1.0.2`, ...) point at a downloadable zip.
+
+OpenCV is shipped as a **dynamic** framework (a real Mach-O dylib in the flat iOS layout). Xcode embeds and signs it in your app under `Frameworks/`; no extra build step or script is needed.
+
+**Cut a release** (maintainers): GitHub → Actions → *Release iOS* → *Run workflow* → enter a version like `0.1.0`. The workflow builds the xcframework, checks its layout, builds a small consumer app against it, uploads the zip, creates the tag (on a commit whose `Package.swift` points at that asset by URL + checksum) and finally builds the consumer app again from the published tag. Tags are never moved; fix problems with a new version. `main` keeps the local `path:` for development.
 
 ### Android (library module)
 

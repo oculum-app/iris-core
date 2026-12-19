@@ -1,0 +1,23 @@
+# Consumer app for CI (url package). Generated into an Xcode project by xcodegen.
+name: Consumer
+options:
+  bundleIdPrefix: app.oculum.ci
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  IrisCore:
+    url: https://github.com/oculum-app/iris-core
+    exactVersion: ${IRIS_VERSION}
+targets:
+  Consumer:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: IrisCore
+        product: IrisCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.oculum.ci.consumer
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
