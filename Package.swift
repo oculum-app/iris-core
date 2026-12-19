@@ -32,7 +32,7 @@ let package = Package(
             dependencies: ["IrisCoreC"],
             path: "Sources/IrisCore"
         ),
-        .binaryTarget(name: "opencv2", path: "Frameworks/opencv2.xcframework"),
+        .binaryTarget(name: "opencv2", url: "https://github.com/oculum-app/iris-core/releases/download/v1.0.0/opencv2.xcframework.zip", checksum: "2d4d9909f1bab51b63a32261b021bd240b650325f18654ca586bee157c04444f"),
     ],
     cxxLanguageStandard: .cxx17
 )
