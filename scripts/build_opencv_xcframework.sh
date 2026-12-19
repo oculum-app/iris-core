@@ -3,7 +3,7 @@
 #   Frameworks/opencv2.xcframework   (iOS device arm64 + simulator arm64/x86_64)
 # Requires macOS with Xcode, cmake and python3. Takes ~10–20 minutes once.
 set -euo pipefail
-OPENCV_VERSION="${OPENCV_VERSION:-4.14.0}"
+OPENCV_VERSION="${OPENCV_VERSION:-5.1.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-$ROOT/.opencv-build}"
 OUT="$ROOT/Frameworks"
@@ -19,7 +19,8 @@ if [ ! -d "$WORK/opencv-$OPENCV_VERSION" ]; then
 fi
 
 WITHOUT=""
-for m in calib3d dnn features2d flann gapi highgui imgcodecs ml objdetect stitching video videoio objc java python js ts world; do
+# Keep core, imgproc, photo, geometry (+ flann, which geometry needs). Names cover OpenCV 5.x and 4.x.
+for m in calib calib3d features features2d stereo ptcloud dnn gapi highgui imgcodecs ml objdetect stitching video videoio objc java python js ts world; do
   WITHOUT="$WITHOUT --without $m"
 done
 

@@ -14,7 +14,7 @@ val opencvSdk: String = (findProperty("opencv.sdk.dir") as String?)
     ?: System.getenv("OPENCV_ANDROID_SDK")
     ?: throw GradleException(
         "Set opencv.sdk.dir in android/local.properties to the unpacked OpenCV Android SDK " +
-        "(https://github.com/opencv/opencv/releases, opencv-4.14.0-android-sdk.zip)")
+        "(https://github.com/opencv/opencv/releases, opencv-5.1.0-android-sdk.zip)")
 
 android {
     namespace = "app.oculum.iris"

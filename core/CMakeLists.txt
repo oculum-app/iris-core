@@ -7,15 +7,23 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(IRIS_BUILD_CLI "Build the iris_cli desktop test tool" ON)
 
-# The library needs only core + imgproc + photo (all present in the OpenCV iOS and Android SDKs).
-find_package(OpenCV REQUIRED COMPONENTS core imgproc photo)
+# Target: OpenCV 5.x (core + imgproc + photo + geometry). OpenCV 4.x still works (no geometry module there).
+find_package(OpenCV REQUIRED COMPONENTS core)
+set(IRIS_OPENCV_MODULES core imgproc photo)
+if(OpenCV_VERSION_MAJOR GREATER_EQUAL 5)
+  list(APPEND IRIS_OPENCV_MODULES geometry)
+else()
+  message(WARNING "OpenCV ${OpenCV_VERSION} found; the project targets OpenCV 5.x (4.x is still supported)")
+endif()
+find_package(OpenCV REQUIRED COMPONENTS ${IRIS_OPENCV_MODULES})
+message(STATUS "iris_core: OpenCV ${OpenCV_VERSION}, modules: ${IRIS_OPENCV_MODULES}")
 
 add_library(iris_core STATIC src/iris_core.cpp src/iris_c_api.cpp)
 target_include_directories(iris_core PUBLIC include PRIVATE src)
 target_link_libraries(iris_core PUBLIC ${OpenCV_LIBS})
 
 if(IRIS_BUILD_CLI)
-  find_package(OpenCV REQUIRED COMPONENTS core imgproc photo imgcodecs)
+  find_package(OpenCV REQUIRED COMPONENTS ${IRIS_OPENCV_MODULES} imgcodecs)
   add_executable(iris_cli cli/iris_cli.cpp)
   target_link_libraries(iris_cli PRIVATE iris_core ${OpenCV_LIBS})
 endif()

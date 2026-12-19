@@ -33,7 +33,7 @@ One analysis = one `IrisAnalyzer`. Feed it frames (a burst of 3–8 per eye is b
 ### iOS (Swift Package)
 
 ```bash
-./scripts/build_opencv_xcframework.sh      # once, ~10–20 min: Frameworks/opencv2.xcframework (core/imgproc/photo only)
+./scripts/build_opencv_xcframework.sh      # once, ~10–20 min: Frameworks/opencv2.xcframework (core/imgproc/photo/geometry only)
 ```
 In Xcode: **File → Add Package Dependencies… → Add Local…** and pick this folder, then add the `IrisCore` library to the app target.
 
@@ -54,7 +54,7 @@ The xcframework is not committed (`Frameworks/` is git-ignored). To consume the 
 
 ### Android (library module)
 
-1. Download and unpack `opencv-4.14.0-android-sdk.zip` from [OpenCV releases](https://github.com/opencv/opencv/releases).
+1. Download and unpack `opencv-5.1.0-android-sdk.zip` from [OpenCV releases](https://github.com/opencv/opencv/releases).
 2. Create `android/local.properties` with `opencv.sdk.dir=/path/to/OpenCV-android-sdk`. An `OPENCV_ANDROID_SDK` environment variable works too.
 3. Build the AAR: `cd android && ./gradlew :iris-core:assembleRelease`. You can also include the module in the app project: `include(":iris-core")` with `project(":iris-core").projectDir = file("<path>/iris-core/android/iris-core")`.
 
@@ -73,7 +73,8 @@ ABIs: `arm64-v8a`, `armeabi-v7a`; `minSdk 24`.
 ### Desktop test (no phone needed)
 
 ```bash
-# macOS: brew install opencv cmake   |   Ubuntu: sudo apt install libopencv-dev cmake g++
+# macOS: brew install opencv cmake   (Homebrew ships OpenCV 5.x, the target version)
+# Ubuntu: sudo apt install libopencv-dev cmake g++   (OpenCV 4.x, also supported)
 cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release && cmake --build core/build -j
 core/build/iris_cli --right r1.jpg r2.jpg r3.jpg --left l1.jpg l2.jpg -o passport.json
 ```
@@ -92,6 +93,7 @@ The schema is `reference/passport.schema.json`, and an example is `reference/sam
 
 ## Status
 
-* The C++ core is built and tested on Linux (OpenCV 4.6). It compiles with no warnings under `-Wall -Wextra` and runs clean under ASan/UBSan. On 12 synthetic cases it matches the Python reference, except one borderline collarette-break value.
+* Target OpenCV version: **5.1.0** (iOS xcframework, Android SDK, CI). OpenCV 5 moved `contourArea`, `arcLength` and `minEnclosingCircle` to the `geometry` module; CMake adds it automatically for 5.x, and the code still builds with OpenCV 4.x.
+* The C++ core is built and tested on Linux with OpenCV 5.1.0 and 4.6. It compiles with no warnings under `-Wall -Wextra` and runs clean under ASan/UBSan. On 12 synthetic cases it matches the Python reference, except one borderline collarette-break value.
 * The Swift and Kotlin wrappers have not been compiled yet in Xcode or Android Studio. The CI workflow (`.github/workflows/ci.yml`) builds the AAR and the Swift package on GitHub runners.
 * The thresholds were tuned on synthetic eyes. Re-tune `core/src/config.hpp` and `reference/iris_pipeline/config.py` together on real phone photos.

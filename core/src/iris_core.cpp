@@ -8,6 +8,10 @@
 
 #include <opencv2/imgproc.hpp>
 #include <opencv2/photo.hpp>
+#if CV_VERSION_MAJOR >= 5
+// OpenCV 5 moved contourArea / arcLength / minEnclosingCircle into the geometry module.
+#include <opencv2/geometry.hpp>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -236,7 +240,8 @@ Segmentation segment_once(const cv::Mat& img, const EyeLocation& eye, bool wide)
     double side = cfg::CROP_SCALE * 2.0 * eye.r;
     int outsz = int(std::min<double>(py_round(side), cfg::CROP_MAX_SIDE));
     double s = outsz / side;
-    sg.M = (cv::Mat_<double>(2, 3) << s, 0, outsz / 2.0 - s * eye.cx, 0, s, outsz / 2.0 - s * eye.cy);
+    const double m[6] = {s, 0, outsz / 2.0 - s * eye.cx, 0, s, outsz / 2.0 - s * eye.cy};
+    sg.M = cv::Mat(2, 3, CV_64F, const_cast<double*>(m)).clone();
     cv::warpAffine(img, sg.crop, sg.M, {outsz, outsz}, s < 1 ? cv::INTER_AREA : cv::INTER_LINEAR,
                    cv::BORDER_REPLICATE);
     sg.crop_scale = s;

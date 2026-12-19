@@ -7,19 +7,51 @@ on:
   workflow_dispatch:
 
 env:
-  OPENCV_VERSION: "4.14.0"
+  OPENCV_VERSION: "5.1.0"
 
 jobs:
   core-linux:
-    name: C++ core + parity with Python reference
+    name: C++ core (OpenCV ${{ matrix.opencv }}) + parity with Python reference
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        opencv: ["5.1.0", "4-apt"]   # 5.x is the target; 4.x (Ubuntu package) stays supported
     steps:
       - uses: actions/checkout@v4
-      - name: Install OpenCV
-        run: sudo apt-get update && sudo apt-get install -y libopencv-dev cmake g++ libegl1 libgles2
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libegl1 libgles2
+      - name: Install OpenCV 4 (apt)
+        if: matrix.opencv == '4-apt'
+        run: sudo apt-get install -y libopencv-dev
+      - name: Restore OpenCV ${{ matrix.opencv }} build
+        if: matrix.opencv != '4-apt'
+        id: ocv-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/opencv-install
+          key: opencv-linux-${{ matrix.opencv }}-core-imgproc-photo-geometry-imgcodecs
+      - name: Build OpenCV ${{ matrix.opencv }} from source (minimal)
+        if: matrix.opencv != '4-apt' && steps.ocv-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch ${{ matrix.opencv }} https://github.com/opencv/opencv.git $RUNNER_TEMP/opencv
+          cmake -S $RUNNER_TEMP/opencv -B $RUNNER_TEMP/opencv-build -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_LIST=core,imgproc,photo,geometry,imgcodecs -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF \
+            -DBUILD_EXAMPLES=OFF -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF -DBUILD_opencv_python3=OFF \
+            -DWITH_IPP=OFF -DWITH_ADE=OFF -DWITH_OPENCL=OFF -DWITH_FFMPEG=OFF \
+            -DCMAKE_INSTALL_PREFIX=$RUNNER_TEMP/opencv-install
+          cmake --build $RUNNER_TEMP/opencv-build -j4 --target install
+      - name: Save OpenCV ${{ matrix.opencv }} build
+        if: matrix.opencv != '4-apt' && steps.ocv-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/opencv-install
+          key: opencv-linux-${{ matrix.opencv }}-core-imgproc-photo-geometry-imgcodecs
       - name: Build core + CLI
         run: |
-          cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+          EXTRA=""
+          if [ "${{ matrix.opencv }}" != "4-apt" ]; then EXTRA="-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/opencv-install"; fi
+          cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra" $EXTRA
           cmake --build core/build -j
       - uses: actions/setup-python@v5
         with:
