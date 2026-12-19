@@ -59,16 +59,27 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Cache OpenCV xcframework
+      - name: Restore OpenCV xcframework
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: Frameworks/opencv2.xcframework
           key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
       - name: Build OpenCV xcframework
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./scripts/build_opencv_xcframework.sh
+      - name: Save OpenCV xcframework
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Frameworks/opencv2.xcframework
+          key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
+      - name: Pick scheme
+        run: |
+          xcodebuild -list
+          SCHEME=$(xcodebuild -list -json | python3 -c "import json,sys; s=json.load(sys.stdin)['workspace']['schemes']; print(next((x for x in ('IrisCore', 'IrisCore-Package') if x in s), s[0]))")
+          echo "SCHEME=$SCHEME" >> $GITHUB_ENV
       - name: Build IrisCore for iOS
-        run: xcodebuild -scheme IrisCore -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
       - name: Build IrisCore for iOS Simulator
-        run: xcodebuild -scheme IrisCore -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
