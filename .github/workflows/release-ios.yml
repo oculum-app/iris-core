@@ -61,11 +61,26 @@ jobs:
           key: opencv2-xcframework-${{ env.OPENCV_VERSION }}-${{ hashFiles('scripts/build_opencv_xcframework.sh') }}
       - name: Sanity build for iOS
         run: xcodebuild -scheme IrisCore -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+      - name: Remove dangling symlinks from the xcframework
+        # OpenCV is built without the Obj-C bindings, so there is no Versions/A/Modules,
+        # but its script still leaves a Modules -> Versions/Current/Modules symlink.
+        # SwiftPM refuses to unpack a binary target zip that contains a dangling symlink.
+        run: |
+          find Frameworks/opencv2.xcframework -type l ! -exec test -e {} \; -print -delete
+          if [ -n "$(find Frameworks/opencv2.xcframework -type l ! -exec test -e {} \; -print)" ]; then
+            echo "Dangling symlinks remain"; exit 1
+          fi
       - name: Zip xcframework and compute checksum
         run: |
           cd Frameworks
           ditto -c -k --sequesterRsrc --keepParent opencv2.xcframework ../opencv2.xcframework.zip
           cd ..
+          # Verify the zip unpacks to a tree without dangling symlinks, as SwiftPM requires
+          rm -rf "$RUNNER_TEMP/ziptest" && mkdir "$RUNNER_TEMP/ziptest"
+          ditto -x -k opencv2.xcframework.zip "$RUNNER_TEMP/ziptest"
+          if [ -n "$(find "$RUNNER_TEMP/ziptest" -type l ! -exec test -e {} \; -print)" ]; then
+            echo "Zip contains dangling symlinks"; exit 1
+          fi
           CHECKSUM=$(swift package compute-checksum opencv2.xcframework.zip)
           echo "CHECKSUM=$CHECKSUM" >> $GITHUB_ENV
           echo "Checksum: $CHECKSUM"
