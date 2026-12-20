@@ -51,7 +51,8 @@ public final class IrisMandala {
                             height: Int32(CVPixelBufferGetHeight(pixelBuffer)),
                             row_stride: Int32(CVPixelBufferGetBytesPerRow(pixelBuffer)),
                             format: Int32(IRIS_FMT_BGRA.rawValue))
-        try self.init(image: &img, eye: eye, landmarks: landmarks, mirrored: mirrored, petals: petals)
+        let made = try Self.make(image: &img, eye: eye, landmarks: landmarks, mirrored: mirrored, petals: petals)
+        self.init(handle: made)
     }
 
     /// From a CGImage (e.g. a photo picked from the library).
@@ -67,11 +68,12 @@ public final class IrisMandala {
             return true
         }
         guard drawn else { throw IrisError.noPixels }
-        try buf.withUnsafeBufferPointer { p in
+        let made: OpaquePointer = try buf.withUnsafeBufferPointer { p in
             var img = IrisImage(data: p.baseAddress, width: Int32(w), height: Int32(h), row_stride: Int32(w * 4),
                                 format: Int32(IRIS_FMT_RGBA.rawValue))
-            try self.init(image: &img, eye: eye, landmarks: landmarks, mirrored: mirrored, petals: petals)
+            return try Self.make(image: &img, eye: eye, landmarks: landmarks, mirrored: mirrored, petals: petals)
         }
+        self.init(handle: made)
     }
 
     /// Re-creates the mandala from `featuresJSON` saved earlier (no photo needed).
@@ -81,7 +83,10 @@ public final class IrisMandala {
         handle = h
     }
 
-    private init(image img: inout IrisImage, eye: IrisEye, landmarks: [CGPoint]?, mirrored: Bool, petals: Int) throws {
+    private init(handle: OpaquePointer) { self.handle = handle }
+
+    private static func make(image img: inout IrisImage, eye: IrisEye, landmarks: [CGPoint]?, mirrored: Bool,
+                             petals: Int) throws -> OpaquePointer {
         var err: Int32 = 0
         var made: OpaquePointer?
         if let pts = landmarks, pts.count >= 5 {
@@ -102,7 +107,7 @@ public final class IrisMandala {
             made = iris_mandala_from_photo(&img, eye.rawValue, nil, mirrored ? 1 : 0, Int32(petals), &err)
         }
         guard let h = made else { throw IrisMandalaError(code: err) }
-        handle = h
+        return h
     }
 
     deinit { iris_mandala_destroy(handle) }
