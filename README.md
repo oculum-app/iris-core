@@ -15,7 +15,9 @@ One C++17 core (OpenCV `core` + `imgproc` + `photo` only) is shared by both plat
 core/include/iris/iris_passport.h   C API (what Swift and JNI call)
 core/src/iris_core.cpp              the algorithm
 core/src/config.hpp                 all thresholds (keep in sync with reference/iris_pipeline/config.py)
-Sources/IrisCore/IrisAnalyzer.swift Swift API
+Sources/IrisCore/IrisAnalyzer.swift Swift API (passport)
+Sources/IrisCore/IrisMandala.swift  Swift API (mandala art)
+core/mandala/                       mandala generator (pure C++, no OpenCV), see core/mandala/README.md
 android/iris-core/                  JNI bridge + Kotlin API
 reference/                          Python prototype, synthetic test eyes, parity tests
 ```
@@ -94,6 +96,13 @@ pip install -r reference/requirements.txt
 python reference/tests/test_synthetic.py                              # golden tests (Python)
 python reference/tests/compare_cpp_python.py --cli core/build/iris_cli
 ```
+
+## Mandala art
+
+Besides the passport the package can turn one eye photo into a stylised mandala made of that eye's own colours and
+features. Swift: `IrisMandala(pixelBuffer:eye:landmarks:)` (or `IrisAnalyzer.makeMandala`), Kotlin:
+`IrisMandala.fromBitmap(bitmap, Eye.RIGHT)`. Same C++ core, same pixels on both platforms; the stored
+`featuresJSON` (~8 KB) has no photo pixels. Details: [core/mandala/README.md](core/mandala/README.md).
 
 ## Passport
 

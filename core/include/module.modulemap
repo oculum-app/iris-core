@@ -1,5 +1,6 @@
 // Only the plain C API is visible to Swift; iris_core.hpp is C++-only.
 module IrisCoreC {
+    header "iris/iris_mandala.h"
     header "iris/iris_passport.h"
     export *
 }

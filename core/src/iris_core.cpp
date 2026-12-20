@@ -1128,6 +1128,25 @@ bool Analyzer::debug_strip(const std::string& side, cv::Mat& strip, cv::Mat& val
     return true;
 }
 
+bool find_iris(const cv::Mat& bgr, const std::string& side, const std::vector<cv::Point2f>* iris5,
+               const std::vector<cv::Point2f>* eyelid, IrisCircles& out) {
+    EyeLocation eye;
+    if (iris5 && iris5->size() == 5) {
+        cv::Point2f c = (*iris5)[0];
+        double r = 0;
+        for (int i = 1; i < 5; ++i) r += cv::norm((*iris5)[i] - c);
+        eye = {side, c.x, c.y, r / 4, eyelid ? *eyelid : std::vector<cv::Point2f>{}, "landmarks"};
+    } else if (!locate_closeup(bgr, side, eye)) {
+        return false;
+    }
+    if (!(eye.r > 0)) return false;
+    Segmentation sg = segment(bgr, eye);
+    out.iris = {(sg.iris.cx - sg.M.at<double>(0, 2)) / sg.crop_scale, (sg.iris.cy - sg.M.at<double>(1, 2)) / sg.crop_scale,
+                sg.iris.r / sg.crop_scale};
+    out.pupil_r = sg.pupil.r / sg.crop_scale;
+    return out.iris.r > 0;
+}
+
 const char* version() { return "0.1.0 (iris-passport/1)"; }
 
 }  // namespace iris

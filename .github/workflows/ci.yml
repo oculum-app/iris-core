@@ -53,6 +53,8 @@ jobs:
           if [ "${{ matrix.opencv }}" != "4-apt" ]; then EXTRA="-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/opencv-install"; fi
           cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra" $EXTRA
           cmake --build core/build -j
+      - name: Mandala from a photo (iris found by the core)
+        run: ./core/build/iris_mandala_photo_test
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -113,9 +115,22 @@ jobs:
           xcodebuild -list
           SCHEME=$(xcodebuild -list -json | python3 -c "import json,sys; s=json.load(sys.stdin)['workspace']['schemes']; print(next((x for x in ('IrisCore', 'IrisCore-Package') if x in s), s[0]))")
           echo "SCHEME=$SCHEME" >> $GITHUB_ENV
+      # Xcode 26 sometimes fails right after "Resolve Package Graph" with 'workspace ... does not contain a scheme named
+      # "IrisCore"' ("Error deleting scheme: process disallows saving"), a race inside xcodebuild. Retry only that error.
       - name: Build IrisCore for iOS
-        run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+        run: ./scripts/xcodebuild_retry.sh -scheme "$SCHEME" -destination 'generic/platform=iOS' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
       - name: Build IrisCore for iOS Simulator
-        run: xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
+        run: ./scripts/xcodebuild_retry.sh -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData build CODE_SIGNING_ALLOWED=NO
       - name: Consumer app (embeds IrisCore, device + simulator)
         run: ./scripts/check_consumer_app.sh local
+
+  mandala-cpp:
+    name: Mandala C++ core (standalone, no OpenCV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          cmake -S core/mandala -B mandala-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+          cmake --build mandala-build -j
+          ./mandala-build/iris_mandala_tests

@@ -7,7 +7,7 @@ set(OpenCV_STATIC ON)
 set(IRIS_BUILD_CLI OFF CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../../core ${CMAKE_BINARY_DIR}/core)
 
-add_library(iris_jni SHARED iris_jni.cpp)
+add_library(iris_jni SHARED iris_jni.cpp iris_mandala_jni.cpp)
 set_target_properties(iris_jni PROPERTIES OUTPUT_NAME iris_core_jni)
 target_link_libraries(iris_jni PRIVATE iris_core log)
 # keep the .so small: only JNI symbols are exported

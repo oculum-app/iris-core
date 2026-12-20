@@ -23,6 +23,8 @@
 
 #include <stdint.h>
 
+#include "iris_mandala.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -101,6 +103,16 @@ IRIS_API int32_t iris_session_add_frame(IrisSession* s, const IrisImage* img, in
 IRIS_API const char* iris_session_build_passport(IrisSession* s);
 
 IRIS_API const char* iris_last_error(IrisSession* s);
+
+/*
+ * Mandala art from ONE photo of one eye (see iris_mandala.h for what to do with the result).
+ * The iris is found by the same pipeline as iris_session_add_frame (landmarks may be NULL), no quality gate.
+ * mirrored = 1 for front-camera frames (flipped first, so the mandala shows the real eye).
+ * petals 8...96 (32 = reference look). Returns NULL and sets *err (IRIS_MANDALA_ERR_*) on failure; err may be NULL.
+ * Free with iris_mandala_destroy(). Needs no session and can be called from any thread.
+ */
+IRIS_API IrisMandala* iris_mandala_from_photo(const IrisImage* img, int32_t eye, const IrisLandmarks* landmarks,
+                                              int32_t mirrored, int32_t petals, int32_t* err);
 
 #ifdef __cplusplus
 }
