@@ -132,6 +132,17 @@ jobs:
         working-directory: packages/IrisMandala
         run: xcodebuild -scheme IrisMandala -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
 
+  mandala-cpp:
+    name: Mandala C++ core (no OpenCV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: |
+          cmake -S packages/IrisMandala/Sources/CIrisMandala -B mandala-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+          cmake --build mandala-build -j
+          ./mandala-build/iris_mandala_tests
+
   mandala-linux:
     name: IrisMandala (Swift on Linux)
     runs-on: ubuntu-latest

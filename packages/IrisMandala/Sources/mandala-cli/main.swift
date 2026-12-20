@@ -26,13 +26,10 @@ guard a.count >= 7, let cx = Double(a[3]), let cy = Double(a[4]), let ir = Doubl
       let img = readPPM(a[1]) else {
     FileHandle.standardError.write(Data("usage: mandala-cli eye.ppm out.svg cx cy irisR pupilR [petals]\n".utf8)); exit(2)
 }
-var opt = MandalaOptions()
-if a.count > 7, let p = Int(a[7]) { opt.petals = p }
-let gen = MandalaGenerator(options: opt)
+let petals = a.count > 7 ? (Int(a[7]) ?? 32) : 32
 do {
-    let f = try gen.features(from: img, geometry: IrisGeometry(centerX: cx, centerY: cy, irisRadius: ir, pupilRadius: pr))
-    try gen.scene(from: f).svg(size: 1024).write(toFile: a[2], atomically: true, encoding: .utf8)
-    let json = try JSONEncoder().encode(f)
-    try json.write(to: URL(fileURLWithPath: a[2] + ".features.json"))
-    print("lacunae \(f.lacunae.count), spots \(f.pigmentSpots.count), rings \(f.nerveRings.count), collarette \(f.collaretteRho), features.json \(json.count) bytes")
+    let m = try Mandala(image: img, geometry: IrisGeometry(centerX: cx, centerY: cy, irisRadius: ir, pupilRadius: pr), petals: petals)
+    try m.svg(size: 1024).write(toFile: a[2], atomically: true, encoding: .utf8)
+    try m.featuresJSON.write(toFile: a[2] + ".features.json", atomically: true, encoding: .utf8)
+    print("features \(m.featuresJSON.utf8.count) bytes, svg written")
 } catch { print("error: \(error)"); exit(1) }

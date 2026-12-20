@@ -1,6 +1,7 @@
 // swift-tools-version:5.9
 // IrisMandala — turns an iris photo into a stylised mandala made of the eye's own colours and features.
-// Pure Swift, no dependencies (no OpenCV): works on iOS, macOS and Linux (SVG output).
+// The algorithm lives in the shared C++ core (Sources/CIrisMandala, no OpenCV) that Android uses too;
+// this package is the Swift API around it.
 import PackageDescription
 
 let package = Package(
@@ -11,8 +12,17 @@ let package = Package(
         .executable(name: "mandala-cli", targets: ["mandala-cli"]),
     ],
     targets: [
-        .target(name: "IrisMandala"),
+        .target(
+            name: "CIrisMandala",
+            path: "Sources/CIrisMandala",
+            exclude: ["CMakeLists.txt"],
+            sources: ["src"],
+            publicHeadersPath: "include",
+            cxxSettings: [.headerSearchPath("src")]
+        ),
+        .target(name: "IrisMandala", dependencies: ["CIrisMandala"]),
         .executableTarget(name: "mandala-cli", dependencies: ["IrisMandala"]),
         .testTarget(name: "IrisMandalaTests", dependencies: ["IrisMandala"]),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )
