@@ -53,6 +53,8 @@ jobs:
           if [ "${{ matrix.opencv }}" != "4-apt" ]; then EXTRA="-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/opencv-install"; fi
           cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra" $EXTRA
           cmake --build core/build -j
+      - name: Mandala from a photo (iris found by the core)
+        run: ./core/build/iris_mandala_photo_test
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -120,34 +122,13 @@ jobs:
       - name: Consumer app (embeds IrisCore, device + simulator)
         run: ./scripts/check_consumer_app.sh local
 
-  mandala:
-    name: IrisMandala (Swift, no OpenCV)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Test (macOS, incl. CoreGraphics renderer)
-        working-directory: packages/IrisMandala
-        run: swift test
-      - name: Build for iOS Simulator
-        working-directory: packages/IrisMandala
-        run: xcodebuild -scheme IrisMandala -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
-
   mandala-cpp:
-    name: Mandala C++ core (no OpenCV)
+    name: Mandala C++ core (standalone, no OpenCV)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build and test
         run: |
-          cmake -S packages/IrisMandala/Sources/CIrisMandala -B mandala-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+          cmake -S core/mandala -B mandala-build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS="-Wall -Wextra"
           cmake --build mandala-build -j
           ./mandala-build/iris_mandala_tests
-
-  mandala-linux:
-    name: IrisMandala (Swift on Linux)
-    runs-on: ubuntu-latest
-    container: swift:6.0
-    steps:
-      - uses: actions/checkout@v4
-      - working-directory: packages/IrisMandala
-        run: swift test

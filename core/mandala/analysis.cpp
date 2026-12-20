@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <functional>
 
-#include "iris_mandala.h"
+#include "iris/iris_mandala.h"
 #include "mandala.hpp"
 
 namespace iris::mandala {

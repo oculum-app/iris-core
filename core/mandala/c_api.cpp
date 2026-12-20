@@ -1,4 +1,4 @@
-#include "iris_mandala.h"
+#include "iris/iris_mandala.h"
 
 #include <new>
 #include <string>

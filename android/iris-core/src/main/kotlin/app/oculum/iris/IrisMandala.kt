@@ -8,8 +8,8 @@ import java.nio.ByteOrder
 internal object IrisMandalaNative {
     init { System.loadLibrary("iris_core_jni") }
 
-    external fun nativeFromBuffer(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int, format: Int,
-                                  cx: Double, cy: Double, irisR: Double, pupilR: Double, petals: Int): Long
+    external fun nativeFromPhoto(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int, format: Int, eye: Int,
+                                 landmarks: FloatArray?, mirrored: Boolean, petals: Int): Long
     external fun nativeFromFeatures(json: String): Long
     external fun nativeDestroy(handle: Long)
     external fun nativeFeaturesJson(handle: Long): String
@@ -17,17 +17,14 @@ internal object IrisMandalaNative {
     external fun nativeRenderRgba(handle: Long, size: Int, transparent: Boolean): ByteArray?
 }
 
-/** Where the iris is in the photo, in pixels (IrisAnalyzer's FrameResult gives irisCx/irisCy/irisR). */
-data class MandalaGeometry(val centerX: Double, val centerY: Double, val irisRadius: Double, val pupilRadius: Double)
-
-/** code: 1 bad arguments, 2 bad geometry, 3 iris too small (< 40 px), 4 unreadable features, 5 render failed. */
+/** code: 1 bad arguments, 2 bad geometry, 3 iris too small (< 40 px), 4 unreadable features, 5 iris not found. */
 class MandalaException(val code: Int) : Exception("iris mandala error $code")
 
 /**
- * A mandala made of one iris photo's own colours and features. Same C++ core and the same pixels as the iOS
- * Swift package `IrisMandala`.
+ * A mandala made of one iris photo's own colours and features (dark night + gold). Same C++ core and the same
+ * pixels as `IrisMandala` in the Swift package IrisCore. The iris is found by the same pipeline as [IrisAnalyzer].
  *
- *   IrisMandala.fromBitmap(photo, MandalaGeometry(cx, cy, irisR, pupilR)).use { m ->
+ *   IrisMandala.fromBitmap(photo, Eye.RIGHT, landmarks = mediapipeIrisAndEyelid).use { m ->
  *       val stored = m.featuresJson          // ~8 KB, contains no pixels of the photo; keep it, drop the photo
  *       val bitmap = m.toBitmap(2048)        // share in stories
  *       val svg = m.svg(1024)
@@ -39,14 +36,15 @@ class MandalaException(val code: Int) : Exception("iris mandala error $code")
 class IrisMandala private constructor(private var handle: Long) : AutoCloseable {
 
     companion object {
-        /** petals: 8..96, 32 matches the reference look. */
-        fun fromBitmap(bitmap: Bitmap, geometry: MandalaGeometry, petals: Int = 32): IrisMandala {
+        /** landmarks / mirrored as for [IrisAnalyzer.addFrame]; petals: 8..96, 32 matches the reference look. */
+        fun fromBitmap(bitmap: Bitmap, eye: Eye = Eye.RIGHT, landmarks: FloatArray? = null, mirrored: Boolean = false,
+                       petals: Int = 32): IrisMandala {
             val bmp = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
             val buf = ByteBuffer.allocateDirect(bmp.byteCount).order(ByteOrder.nativeOrder())
             bmp.copyPixelsToBuffer(buf)   // ARGB_8888 is laid out in memory as R,G,B,A
             buf.rewind()
-            return create(IrisMandalaNative.nativeFromBuffer(buf, bmp.width, bmp.height, bmp.rowBytes, FORMAT_RGBA,
-                geometry.centerX, geometry.centerY, geometry.irisRadius, geometry.pupilRadius, petals))
+            return create(IrisMandalaNative.nativeFromPhoto(buf, bmp.width, bmp.height, bmp.rowBytes, FORMAT_RGBA,
+                eye.code, landmarks, mirrored, petals))
         }
 
         fun fromFeatures(json: String): IrisMandala = create(IrisMandalaNative.nativeFromFeatures(json))
@@ -67,7 +65,7 @@ class IrisMandala private constructor(private var handle: Long) : AutoCloseable 
 
     /** size × size ARGB_8888 bitmap (size 64..4096). Transparent background if [transparent]. */
     fun toBitmap(size: Int = 1024, transparent: Boolean = false): Bitmap {
-        val rgba = IrisMandalaNative.nativeRenderRgba(alive(), size, transparent) ?: throw MandalaException(5)
+        val rgba = IrisMandalaNative.nativeRenderRgba(alive(), size, transparent) ?: throw MandalaException(1)
         if (transparent) {   // Bitmap wants premultiplied alpha
             var i = 0
             while (i < rgba.size) {

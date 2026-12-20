@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "iris_mandala.h"
+#include "iris/iris_mandala.h"
 
 static int failures = 0;
 #define CHECK(c, msg) do { if (!(c)) { std::printf("FAIL %s:%d %s\n", __FILE__, __LINE__, msg); ++failures; } } while (0)

@@ -1,8 +1,10 @@
 /*
  * iris_mandala.h — C API of the iris mandala generator (pure C++17 core, no OpenCV, no other dependencies).
  *
+ * (From a photo, the easy way is iris_mandala_from_photo() in iris_passport.h: it finds the iris itself.)
+ *
  * Photo + iris geometry  ->  features (compact JSON, no pixels of the photo)  ->  mandala (SVG or RGBA raster).
- * The same code runs on iOS (via the Swift package IrisMandala) and Android (JNI, android/iris-core).
+ * The same code runs on iOS (Swift package IrisCore) and Android (JNI, android/iris-core).
  *
  *     IrisMandalaImage img = { rgba, w, h, stride, IRIS_MANDALA_FMT_RGBA };
  *     IrisMandalaGeometry g = { cx, cy, iris_r, pupil_r };       // pixels of img
@@ -39,7 +41,8 @@ enum {
     IRIS_MANDALA_ERR_ARGS = 1,       /* NULL / unsupported format / petals out of 8...96 */
     IRIS_MANDALA_ERR_GEOMETRY = 2,   /* radii not usable                                   */
     IRIS_MANDALA_ERR_TOO_SMALL = 3,  /* iris radius < 40 px                                */
-    IRIS_MANDALA_ERR_JSON = 4        /* features JSON could not be read                    */
+    IRIS_MANDALA_ERR_JSON = 4,       /* features JSON could not be read                    */
+    IRIS_MANDALA_ERR_IRIS_NOT_FOUND = 5  /* iris_mandala_from_photo: no iris in the photo       */
 };
 
 typedef struct {

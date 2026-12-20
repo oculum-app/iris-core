@@ -6,7 +6,7 @@
 #include <sstream>
 #include <vector>
 
-#include "iris_mandala.h"
+#include "iris/iris_mandala.h"
 
 int main(int argc, char** argv) {
     if (argc < 7) { std::fprintf(stderr, "usage: iris_mandala_cli eye.ppm out_prefix cx cy irisR pupilR [petals]\n"); return 2; }

@@ -59,6 +59,17 @@ private:
 // Rough localisation for an eye close-up without a face (pupil seed + Daugman, Hough fallback).
 bool locate_closeup(const cv::Mat& bgr, const std::string& side, EyeLocation& out);
 
+struct IrisCircles {
+    Circle iris;   // image px
+    double pupil_r = 0;
+};
+
+// Finds the iris and pupil of ONE photo of one eye (same localisation + segmentation as Analyzer::add_frame,
+// without any quality gate). iris5/eyelid: optional MediaPipe points in image px, may be null.
+// Returns false if no iris was found.
+bool find_iris(const cv::Mat& bgr, const std::string& side, const std::vector<cv::Point2f>* iris5,
+               const std::vector<cv::Point2f>* eyelid, IrisCircles& out);
+
 const char* version();
 
 }  // namespace iris

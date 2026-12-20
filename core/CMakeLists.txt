@@ -18,12 +18,20 @@ endif()
 find_package(OpenCV REQUIRED COMPONENTS ${IRIS_OPENCV_MODULES})
 message(STATUS "iris_core: OpenCV ${OpenCV_VERSION}, modules: ${IRIS_OPENCV_MODULES}")
 
+add_subdirectory(mandala)   # pure C++ mandala generator (no OpenCV)
+
 add_library(iris_core STATIC src/iris_core.cpp src/iris_c_api.cpp)
 target_include_directories(iris_core PUBLIC include PRIVATE src)
-target_link_libraries(iris_core PUBLIC ${OpenCV_LIBS})
+target_link_libraries(iris_core PUBLIC iris_mandala ${OpenCV_LIBS})
 
 if(IRIS_BUILD_CLI)
   find_package(OpenCV REQUIRED COMPONENTS ${IRIS_OPENCV_MODULES} imgcodecs)
   add_executable(iris_cli cli/iris_cli.cpp)
   target_link_libraries(iris_cli PRIVATE iris_core ${OpenCV_LIBS})
+
+  # mandala from a photo (iris found by the core pipeline)
+  enable_testing()
+  add_executable(iris_mandala_photo_test tests/mandala_photo_test.cpp)
+  target_link_libraries(iris_mandala_photo_test PRIVATE iris_core ${OpenCV_LIBS})
+  add_test(NAME mandala_photo COMMAND iris_mandala_photo_test)
 endif()

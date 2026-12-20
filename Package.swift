@@ -17,10 +17,10 @@ let package = Package(
             name: "IrisCoreC",
             dependencies: ["opencv2"],
             path: "core",
-            exclude: ["cli", "CMakeLists.txt"],
-            sources: ["src"],
+            exclude: ["cli", "CMakeLists.txt", "mandala/CMakeLists.txt", "mandala/tests", "mandala/README.md", "mandala/docs"],
+            sources: ["src", "mandala"],
             publicHeadersPath: "include",
-            cxxSettings: [.headerSearchPath("src")],
+            cxxSettings: [.headerSearchPath("src"), .headerSearchPath("mandala")],
             linkerSettings: [
                 .linkedFramework("Accelerate"),
                 .linkedLibrary("c++"),

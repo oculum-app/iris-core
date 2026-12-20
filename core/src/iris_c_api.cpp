@@ -112,4 +112,35 @@ const char* iris_session_build_passport(IrisSession* s) {
 
 const char* iris_last_error(IrisSession* s) { return s ? s->error.c_str() : "no session"; }
 
+IrisMandala* iris_mandala_from_photo(const IrisImage* img, int32_t eye, const IrisLandmarks* lm, int32_t mirrored,
+                                     int32_t petals, int32_t* err) {
+    int32_t rc = IRIS_MANDALA_ERR_ARGS;
+    IrisMandala* m = nullptr;
+    try {
+        cv::Mat bgr;
+        std::string e;
+        if (to_bgr(img, bgr, e)) {
+            const int w = bgr.cols;
+            if (mirrored) cv::flip(bgr, bgr, 1);
+            std::vector<cv::Point2f> iris5, lid;
+            if (lm) {
+                auto fx = [&](float x) { return mirrored ? float(w - 1) - x : x; };
+                for (int i = 0; i < 5; ++i) iris5.emplace_back(fx(lm->iris_xy[i][0]), lm->iris_xy[i][1]);
+                for (int i = 0; i < lm->eyelid_count && i < 16; ++i) lid.emplace_back(fx(lm->eyelid_xy[i][0]), lm->eyelid_xy[i][1]);
+            }
+            iris::IrisCircles c;
+            if (!iris::find_iris(bgr, eye == IRIS_EYE_LEFT ? "left" : "right", lm ? &iris5 : nullptr,
+                                 lid.empty() ? nullptr : &lid, c)) {
+                rc = IRIS_MANDALA_ERR_IRIS_NOT_FOUND;
+            } else {
+                IrisMandalaImage mi{bgr.data, bgr.cols, bgr.rows, int32_t(bgr.step[0]), IRIS_MANDALA_FMT_BGR};
+                IrisMandalaGeometry g{c.iris.cx, c.iris.cy, c.iris.r, c.pupil_r};
+                m = iris_mandala_from_image(&mi, &g, petals, &rc);
+            }
+        }
+    } catch (...) { m = nullptr; rc = IRIS_MANDALA_ERR_ARGS; }
+    if (err) *err = m ? IRIS_MANDALA_OK : rc;
+    return m;
+}
+
 }  // extern "C"
